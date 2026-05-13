@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Video Explorer</title>
+
+<style>
+
+/* =========================
+   GLOBAL
+========================= */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#0f0f0f;
+    color:white;
+    font-family:Arial,sans-serif;
+    min-height:100vh;
+}
+
+/* =========================
+   LOGIN SCREEN
+========================= */
+
+#loginScreen{
+    position:fixed;
+    inset:0;
+    background:#0f0f0f;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:999;
+}
+
+.login-box{
+    width:420px;
+    max-width:92%;
+    background:#1a1a1a;
+    padding:35px;
+    border-radius:24px;
+    box-shadow:0 0 40px rgba(0,0,0,0.45);
+    text-align:center;
+}
+
+.login-box h1{
+    font-size:32px;
+    margin-bottom:12px;
+}
+
+.login-box p{
+    color:#999;
+    margin-bottom:22px;
+    line-height:1.5;
+}
+
+.login-box input{
+    width:100%;
+    padding:15px;
+    border:none;
+    outline:none;
+    border-radius:14px;
+    background:#262626;
+    color:white;
+    font-size:16px;
+    margin-bottom:15px;
+}
+
+.login-box button{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:14px;
+    background:#ff2d55;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.login-box button:hover{
+    transform:scale(1.02);
+}
+
+#error{
+    margin-top:18px;
+    color:#ff6666;
+    font-size:14px;
+    line-height:1.6;
+}
+
+#loginInfo{
+    margin-top:18px;
+    color:#888;
+    font-size:14px;
+    line-height:1.5;
+}
+
+/* =========================
+   APP
+========================= */
+
+#app{
+    display:none;
+}
+
+header{
+    position:sticky;
+    top:0;
+    z-index:100;
+    background:rgba(15,15,15,0.96);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid #222;
+    padding:18px;
+}
+
+.topbar{
+    max-width:1300px;
+    margin:auto;
+    display:flex;
+    gap:12px;
+}
+
+.topbar input{
+    flex:1;
+    padding:15px;
+    border:none;
+    outline:none;
+    border-radius:14px;
+    background:#1f1f1f;
+    color:white;
+    font-size:16px;
+}
+
+.topbar button{
+    padding:15px 24px;
+    border:none;
+    border-radius:14px;
+    background:#ff2d55;
+    color:white;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.topbar button:hover{
+    transform:scale(1.03);
+}
+
+.suggestions{
+    max-width:1300px;
+    margin:auto;
+    padding-top:12px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+}
+
+.chip{
+    background:#1f1f1f;
+    padding:9px 14px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:0.2s;
+    font-size:14px;
+}
+
+.chip:hover{
+    background:#333;
+}
+
+.status{
+    max-width:1300px;
+    margin:auto;
+    padding-top:12px;
+    color:#777;
+    font-size:13px;
+}
+
+main{
+    max-width:1400px;
+    margin:auto;
+    padding:25px;
+}
+
+h2{
+    margin-bottom:22px;
+    font-size:26px;
+}
+
+.video-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:24px;
+}
+
+.video-card{
+    background:#1a1a1a;
+    border-radius:22px;
+    overflow:hidden;
+    transition:0.25s;
+}
+
+.video-card:hover{
+    transform:translateY(-5px);
+}
+
+iframe{
+    width:100%;
+    height:220px;
+    border:none;
+}
+
+.video-info{
+    padding:16px;
+}
+
+.video-title{
+    font-size:16px;
+    font-weight:bold;
+    line-height:1.5;
+    margin-bottom:10px;
+}
+
+.channel{
+    color:#aaa;
+    font-size:14px;
+}
+
+.empty{
+    text-align:center;
+    color:#777;
+    padding:60px;
+    font-size:18px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- =========================
+     LOGIN
+========================= -->
+
+<div id="loginScreen">
+
+    <div class="login-box">
+
+        <h1>🔒 Zugang</h1>
+
+        <p>
+            Gib den aktuellen Monatscode ein,
+            um die Website zu nutzen.
+        </p>
+
+        <input
+            type="password"
+            id="codeInput"
+            placeholder="Monatscode">
+
+        <button onclick="checkPassword()">
+            Freischalten
+        </button>
+
+        <div id="error"></div>
+
+        <div id="loginInfo"></div>
+
+    </div>
+
+</div>
+
+<!-- =========================
+     APP
+========================= -->
+
+<div id="app">
+
+<header>
+
+    <div class="topbar">
+
+        <input
+            type="text"
+            id="search"
+            placeholder="Videos suchen..."
+            list="historyList">
+
+        <datalist id="historyList"></datalist>
+
+        <button onclick="searchVideos()">
+            Suchen
+        </button>
+
+    </div>
+
+    <div
+        class="suggestions"
+        id="suggestions">
+    </div>
+
+    <div
+        class="status"
+        id="status">
+    </div>
+
+</header>
+
+<main>
+
+    <h2>🔍 Suchergebnisse</h2>
+
+    <div
+        class="video-grid"
+        id="videos">
+
+        <div class="empty">
+            Suche nach Videos...
+        </div>
+
+    </div>
+
+</main>
+
+</div>
+
+<script>
+
+/* ======================================================
+   API KEY
+====================================================== */
+
+const API_KEY =
+    "AIzaSyDtUZ5lF0MzwaY1iSHazc2LDsOq33crJYw";
+
+/* ======================================================
+   MONATSPASSWORT
+   DAS HIER ÄNDERST DU JEDEN MONAT
+====================================================== */
+
+const CURRENT_PASSWORD =
+    "Laurin";
+
+/*
+   HIER EINTRAGEN:
+   Wann wurde der neue Code erstellt?
+*/
+
+const PASSWORD_CREATED_AT =
+    new Date("2026-05-01T00:00:00");
+
+/*
+   Gültigkeit des Passworts
+*/
+
+const PASSWORD_DURATION_DAYS = 30;
+
+/* ======================================================
+   PASSWORT CHECK
+====================================================== */
+
+function checkPassword(){
+
+    const input =
+        document.getElementById("codeInput")
+        .value
+        .trim();
+
+    const error =
+        document.getElementById("error");
+
+    if(input !== CURRENT_PASSWORD){
+
+        const timeSince =
+            getTimeSinceNewPassword();
+
+        error.innerHTML = `
+            ❌ Falscher Code<br><br>
+
+            Es gibt seit
+            <b>${timeSince}</b>
+            einen neuen Code.<br><br>
+
+            Bitte frage den Administrator
+            nach dem aktuellen Code.
+        `;
+
+        return;
+    }
+
+    openApp();
+}
+
+/* ======================================================
+   ZEIT SEIT NEUEM CODE
+====================================================== */
+
+function getTimeSinceNewPassword(){
+
+    const now =
+        new Date();
+
+    const diff =
+        now - PASSWORD_CREATED_AT;
+
+    const days =
+        Math.floor(
+            diff / (1000*60*60*24)
+        );
+
+    const hours =
+        Math.floor(
+            (diff / (1000*60*60)) % 24
+        );
+
+    const minutes =
+        Math.floor(
+            (diff / (1000*60)) % 60
+        );
+
+    if(days > 0){
+
+        return `
+            ${days} Tagen
+            und
+            ${hours} Stunden
+        `;
+    }
+
+    if(hours > 0){
+
+        return `
+            ${hours} Stunden
+            und
+            ${minutes} Minuten
+        `;
+    }
+
+    return `
+        ${minutes} Minuten
+    `;
+}
+
+/* ======================================================
+   RESTZEIT
+====================================================== */
+
+function getRemainingTime(){
+
+    const now =
+        new Date();
+
+    const expiry =
+        new Date(PASSWORD_CREATED_AT);
+
+    expiry.setDate(
+        expiry.getDate() +
+        PASSWORD_DURATION_DAYS
+    );
+
+    const diff =
+        expiry - now;
+
+    if(diff <= 0){
+
+        return `
+            ⚠️ Der Monatscode
+            sollte aktualisiert werden
+        `;
+    }
+
+    const days =
+        Math.floor(
+            diff / (1000*60*60*24)
+        );
+
+    const hours =
+        Math.floor(
+            (diff / (1000*60*60)) % 24
+        );
+
+    return `
+        Neuer Code in:
+        ${days} Tagen
+        und
+        ${hours} Stunden
+    `;
+}
+
+/* ======================================================
+   LOGIN INFO
+====================================================== */
+
+function renderLoginInfo(){
+
+    document.getElementById("loginInfo")
+        .innerHTML =
+        getRemainingTime();
+}
+
+renderLoginInfo();
+
+/* ======================================================
+   APP ÖFFNEN
+====================================================== */
+
+function openApp(){
+
+    document.getElementById("loginScreen")
+        .style.display = "none";
+
+    document.getElementById("app")
+        .style.display = "block";
+
+    renderSuggestions();
+    updateStatus();
+}
+
+/* ======================================================
+   STATUS
+====================================================== */
+
+function updateStatus(){
+
+    document.getElementById("status")
+        .innerHTML =
+        "Monatscode aktiv • " +
+        getRemainingTime();
+}
+
+/* ======================================================
+   SUCHVERLAUF
+====================================================== */
+
+function saveSearch(query){
+
+    let searches =
+        JSON.parse(
+            localStorage.getItem("searches")
+        ) || [];
+
+    if(!searches.includes(query)){
+
+        searches.unshift(query);
+    }
+
+    searches =
+        searches.slice(0,10);
+
+    localStorage.setItem(
+        "searches",
+        JSON.stringify(searches)
+    );
+
+    renderSuggestions();
+}
+
+function renderSuggestions(){
+
+    const searches =
+        JSON.parse(
+            localStorage.getItem("searches")
+        ) || [];
+
+    const suggestions =
+        document.getElementById("suggestions");
+
+    const historyList =
+        document.getElementById("historyList");
+
+    suggestions.innerHTML = "";
+    historyList.innerHTML = "";
+
+    searches.forEach(search => {
+
+        suggestions.innerHTML += `
+            <div class="chip"
+                 onclick="quickSearch('${search}')">
+                 ${search}
+            </div>
+        `;
+
+        historyList.innerHTML += `
+            <option value="${search}">
+        `;
+    });
+}
+
+function quickSearch(term){
+
+    document.getElementById("search")
+        .value = term;
+
+    searchVideos();
+}
+
+/* ======================================================
+   YOUTUBE SUCHE
+====================================================== */
+
+async function searchVideos(){
+
+    const query =
+        document.getElementById("search")
+        .value;
+
+    if(!query){
+        return;
+    }
+
+    saveSearch(query);
+
+    const url =
+        `https://www.googleapis.com/youtube/v3/search?` +
+        `part=snippet&type=video&maxResults=12&q=${query}&key=${API_KEY}`;
+
+    try{
+
+        const response =
+            await fetch(url);
+
+        const data =
+            await response.json();
+
+        renderVideos(data.items);
+
+    }catch(error){
+
+        document.getElementById("videos")
+            .innerHTML = `
+                <div class="empty">
+                    Fehler beim Laden
+                </div>
+            `;
+    }
+}
+
+/* ======================================================
+   VIDEOS ANZEIGEN
+====================================================== */
+
+function renderVideos(videos){
+
+    const container =
+        document.getElementById("videos");
+
+    container.innerHTML = "";
+
+    if(!videos || videos.length === 0){
+
+        container.innerHTML = `
+            <div class="empty">
+                Keine Videos gefunden
+            </div>
+        `;
+
+        return;
+    }
+
+    videos.forEach(video => {
+
+        const id =
+            video.id.videoId;
+
+        const title =
+            video.snippet.title;
+
+        const channel =
+            video.snippet.channelTitle;
+
+        container.innerHTML += `
+
+            <div class="video-card">
+
+                <iframe
+                    src="https://www.youtube.com/embed/${id}"
+                    allowfullscreen>
+                </iframe>
+
+                <div class="video-info">
+
+                    <div class="video-title">
+                        ${title}
+                    </div>
+
+                    <div class="channel">
+                        ${channel}
+                    </div>
+
+                </div>
+
+            </div>
+
+        `;
+    });
+}
+
+</script>
+
+</body>
+</html>
